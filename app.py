@@ -4,30 +4,18 @@ from google.genai import types
 import pandas as pd
 import os
 
-# Helper function jo .png ya .jpg dono ko apne aap dhoondh leta hai
-def find_image(base_name, fallback):
-    for ext in [".png", ".jpg", ".jpeg", ".webp"]:
-        if os.path.exists(base_name + ext):
-            return base_name + ext
-    return fallback
-
-SCHOOL_LOGO = find_image("school", "🏫")
+SCHOOL_LOGO = "bright future school image.png" if os.path.exists("bright future school image.png") else "🏫"
 
 AGENT_ICONS = {
-    "master": find_image("master", SCHOOL_LOGO),
-    "student": find_image("student", "🎓"),
-    "faculty": find_image("faculty", "👩‍🏫"),
-    "director": find_image("director", "👔"),
-    "exam": find_image("exam", "📝"),
+    "master": "Master academic management agent.jfif" if os.path.exists("Master academic management agent.jfif") else SCHOOL_LOGO,
+    "student": "student management agent.jfif" if os.path.exists("student management agent.jfif") else "🎓",
+    "faculty": "faculty management agent.jfif" if os.path.exists("faculty management agent.jfif") else "👩‍🏫",
+    "director": "director management agent.jfif" if os.path.exists("director management agent.jfif") else "👔",
+    "exam": "examination controller agent.jfif" if os.path.exists("examination controller agent.jfif") else "📝",
 }
 
-st.set_page_config(
-    page_title="Bright Future International School AI",
-    page_icon=SCHOOL_LOGO,
-    layout="wide"
-)
+st.set_page_config(page_title="Bright Future International School AI", page_icon=SCHOOL_LOGO, layout="wide")
 
-# Top Header mein School ka Logo aur Naam
 col_logo, col_title = st.columns([1, 8])
 with col_logo:
     if isinstance(SCHOOL_LOGO, str) and "." in SCHOOL_LOGO:
@@ -50,7 +38,6 @@ def get_agent_avatar(text):
         return AGENT_ICONS["exam"]
     return AGENT_ICONS["master"]
 
-# Left Sidebar mein 5 Agents ke Icons aur CSV Data
 with st.sidebar:
     st.header("🤖 Active AI Agents")
     cols = st.columns(5)
@@ -67,7 +54,7 @@ with st.sidebar:
     st.header("⚙️ Setup & School Data")
     api_key = st.text_input("Google Gemini API Key daalein:", type="password")
     
-    uploaded_file = st.file_uploader("Apni CSV file upload karein (Optional agar GitHub mein hai)", type=["csv"])
+    uploaded_file = st.file_uploader("Apni CSV file upload karein (Optional)", type=["csv"])
     school_data_text = ""
     if uploaded_file is not None:
         df = pd.read_csv(uploaded_file)
@@ -113,7 +100,7 @@ if prompt := st.chat_input("Apna sawal yahan likhein..."):
     with st.chat_message("user", avatar="👩‍💼"):
         st.markdown(prompt)
 
-        try:
+    try:
         client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
         reply = None
         last_err = ""
@@ -133,7 +120,6 @@ if prompt := st.chat_input("Apna sawal yahan likhein..."):
                 last_err = str(inner_e)
                 continue
         if not reply:
-            # Agar upar wale na chalein toh account ka pehla available model auto-select karein
             available = [m.name.replace("models/", "") for m in client.models.list() if "gemini" in m.name.lower()]
             if available:
                 response = client.models.generate_content(
@@ -149,7 +135,6 @@ if prompt := st.chat_input("Apna sawal yahan likhein..."):
                 reply = f"Error aaya hai: {last_err}"
     except Exception as e:
         reply = f"Error aaya hai: {str(e)}"
-
 
     chosen_avatar = get_agent_avatar(reply)
     st.session_state.messages.append({"role": "assistant", "avatar": chosen_avatar, "content": reply})
