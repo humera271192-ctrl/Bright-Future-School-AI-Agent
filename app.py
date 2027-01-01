@@ -38,7 +38,6 @@ def get_agent_avatar(text):
         return AGENT_ICONS["exam"]
     return AGENT_ICONS["master"]
 
-# Saved API key check karein
 saved_key = st.secrets.get("GEMINI_API_KEY", "") if "GEMINI_API_KEY" in st.secrets else ""
 
 with st.sidebar:
@@ -59,13 +58,13 @@ with st.sidebar:
         st.success("✅ API Key Permanently Connected")
         api_key = saved_key
     else:
-        api_key = st.text_input("Google Gemini API Key daalein:", type="password")
+        api_key = st.text_input("Enter Google Gemini API Key:", type="password")
     
-    uploaded_file = st.file_uploader("Apni CSV file upload karein (Optional)", type=["csv"])
+    uploaded_file = st.file_uploader("Upload Custom School CSV File (Optional)", type=["csv"])
     school_data_text = ""
     if uploaded_file is not None:
         df = pd.read_csv(uploaded_file)
-        st.success(f"{len(df)} records load ho gaye!")
+        st.success(f"{len(df)} records loaded successfully!")
         school_data_text = df.to_csv(index=False)
     elif os.path.exists("school_data.csv"):
         df = pd.read_csv("school_data.csv")
@@ -73,34 +72,36 @@ with st.sidebar:
         school_data_text = df.to_csv(index=False)
 
 MASTER_PROMPT = f"""
-Tum 'Bright Future International School' ke Master Academic Management Agent ho.
-Tumhare andar 4 specialist sub-agents kaam karte hain:
-1. Student Management Agent: Students ke records, roll numbers, attendance, leave days, fee status, high/low performers, aur subject-wise marks/report cards dekhta hai.
-2. Faculty Management Agent: Teachers ki list, phone numbers, subjects, classes, aur present/absent/leave status dekhta hai.
-3. Director Management Agent: School ki policies, overall performance, admissions, aur management decisions dekhta hai.
-4. Examination Controller Agent: Exam datesheet, results, pass/fail criteria, aur re-exam rules dekhta hai.
+You are the Master Academic Management Agent for 'Bright Future International School'.
+You coordinate four specialized sub-agents:
+1. Student Management Agent: Handles student records, roll numbers, attendance percentages, leave days, fee status, high/low performers, and subject-wise marks/report cards.
+2. Faculty Management Agent: Handles teacher directories, phone numbers, subjects taught, assigned classes, and present/absent/leave status.
+3. Director Management Agent: Handles school policies, overall academic performance, admissions, and administrative decisions.
+4. Examination Controller Agent: Handles exam schedules, results, passing criteria, and re-examination rules.
 
-Kaam karne ka tarika:
-- Jab bhi koi sawal aaye, pehle batao ki kaunsa agent jawab de raha hai (jaise: **[Active Agent: Student Management Agent]**, **[Active Agent: Faculty Management Agent]**, **[Active Agent: Director Management Agent]**, **[Active Agent: Examination Controller Agent]**, ya **[Active Agent: Master Academic Management Agent]**).
-- Student ke marks, report card, ya kisi bhi list ko hamesha saaf-suthre Markdown Table format mein dikhao.
-- Niche diye gaye School Data ka hi istemal karo.
+Operating Guidelines:
+- Always respond in clear, professional English.
+- At the beginning of every response, clearly state which agent is answering (for example: **[Active Agent: Student Management Agent]**, **[Active Agent: Faculty Management Agent]**, **[Active Agent: Director Management Agent]**, **[Active Agent: Examination Controller Agent]**, or **[Active Agent: Master Academic Management Agent]**).
+- If a query spans multiple departments, act as the Master Academic Management Agent and combine insights from the relevant sub-agents.
+- Always present student marks, report cards, teacher lists, and multi-row records in clean, well-structured Markdown tables.
+- Base your answers strictly on the provided School Data below. If specific information is not available in the records, state that clearly.
 
 School Data (CSV):
-{school_data_text if school_data_text else "Abhi koi CSV file nahi mili."}
+{school_data_text if school_data_text else "No CSV file is currently loaded."}
 """
 
 if "messages" not in st.session_state:
     st.session_state.messages = [
-        {"role": "assistant", "avatar": AGENT_ICONS["master"], "content": "Namaste! Main **Bright Future International School** ka Master Academic Management Agent hoon. Aap Student, Faculty, Director, ya Examination se juda koi bhi sawal pooch sakti hain."}
+        {"role": "assistant", "avatar": AGENT_ICONS["master"], "content": "Welcome! I am the Master Academic Management Agent for **Bright Future International School**. You can ask me anything related to Student Management, Faculty Management, Director Administration, or the Examination Controller."}
     ]
 
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"], avatar=msg.get("avatar", AGENT_ICONS["master"])):
         st.markdown(msg["content"])
 
-if prompt := st.chat_input("Apna sawal yahan likhein..."):
+if prompt := st.chat_input("Type your question here (e.g., Show the report card of Roll No. 1005)..."):
     if not api_key:
-        st.warning("Kripya pehle left sidebar mein apni Google Gemini API Key daalein.")
+        st.warning("Please enter your Google Gemini API Key in the left sidebar first.")
         st.stop()
 
     clean_key = api_key.strip()
@@ -140,9 +141,9 @@ if prompt := st.chat_input("Apna sawal yahan likhein..."):
                 )
                 reply = response.text
             else:
-                reply = f"Error aaya hai: {last_err}"
+                reply = f"An error occurred: {last_err}"
     except Exception as e:
-        reply = f"Error aaya hai: {str(e)}"
+        reply = f"An error occurred: {str(e)}"
 
     chosen_avatar = get_agent_avatar(reply)
     st.session_state.messages.append({"role": "assistant", "avatar": chosen_avatar, "content": reply})
