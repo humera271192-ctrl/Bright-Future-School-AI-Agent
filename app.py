@@ -113,19 +113,43 @@ if prompt := st.chat_input("Apna sawal yahan likhein..."):
     with st.chat_message("user", avatar="👩‍💼"):
         st.markdown(prompt)
 
-    try:
-        client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(
-            model="gemini-3-flash-preview",
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=MASTER_PROMPT,
-                temperature=0.2
-            )
-        )
-        reply = response.text
+        try:
+        client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
+        reply = None
+        last_err = ""
+        for m_name in ["gemini-3-flash-preview", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]:
+            try:
+                response = client.models.generate_content(
+                    model=m_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=MASTER_PROMPT,
+                        temperature=0.2
+                    )
+                )
+                reply = response.text
+                break
+            except Exception as inner_e:
+                last_err = str(inner_e)
+                continue
+        if not reply:
+            # Agar upar wale na chalein toh account ka pehla available model auto-select karein
+            available = [m.name.replace("models/", "") for m in client.models.list() if "gemini" in m.name.lower()]
+            if available:
+                response = client.models.generate_content(
+                    model=available[0],
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=MASTER_PROMPT,
+                        temperature=0.2
+                    )
+                )
+                reply = response.text
+            else:
+                reply = f"Error aaya hai: {last_err}"
     except Exception as e:
         reply = f"Error aaya hai: {str(e)}"
+
 
     chosen_avatar = get_agent_avatar(reply)
     st.session_state.messages.append({"role": "assistant", "avatar": chosen_avatar, "content": reply})
