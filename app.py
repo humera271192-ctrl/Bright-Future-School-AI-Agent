@@ -38,6 +38,9 @@ def get_agent_avatar(text):
         return AGENT_ICONS["exam"]
     return AGENT_ICONS["master"]
 
+# Saved API key check karein
+saved_key = st.secrets.get("GEMINI_API_KEY", "") if "GEMINI_API_KEY" in st.secrets else ""
+
 with st.sidebar:
     st.header("🤖 Active AI Agents")
     cols = st.columns(5)
@@ -52,7 +55,11 @@ with st.sidebar:
 
     st.divider()
     st.header("⚙️ Setup & School Data")
-    api_key = st.text_input("Google Gemini API Key daalein:", type="password")
+    if saved_key:
+        st.success("✅ API Key Permanently Connected")
+        api_key = saved_key
+    else:
+        api_key = st.text_input("Google Gemini API Key daalein:", type="password")
     
     uploaded_file = st.file_uploader("Apni CSV file upload karein (Optional)", type=["csv"])
     school_data_text = ""
@@ -96,12 +103,13 @@ if prompt := st.chat_input("Apna sawal yahan likhein..."):
         st.warning("Kripya pehle left sidebar mein apni Google Gemini API Key daalein.")
         st.stop()
 
+    clean_key = api_key.strip()
     st.session_state.messages.append({"role": "user", "avatar": "👩‍💼", "content": prompt})
     with st.chat_message("user", avatar="👩‍💼"):
         st.markdown(prompt)
 
     try:
-        client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
+        client = genai.Client(api_key=clean_key, http_options={"api_version": "v1beta"})
         reply = None
         last_err = ""
         for m_name in ["gemini-3-flash-preview", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]:
