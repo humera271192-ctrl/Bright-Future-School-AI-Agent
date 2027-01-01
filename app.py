@@ -116,7 +116,7 @@ if prompt := st.chat_input("Apna sawal yahan likhein..."):
     try:
         client = genai.Client(api_key=api_key)
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-2.5-flash-lite
             contents=prompt,
             config=types.GenerateContentConfig(
                 system_instruction=MASTER_PROMPT,
