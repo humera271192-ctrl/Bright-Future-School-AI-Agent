@@ -3,6 +3,7 @@ from google import genai
 from google.genai import types
 import pandas as pd
 import os
+import base64
 
 SCHOOL_LOGO = "bright future school image.png" if os.path.exists("bright future school image.png") else "🏫"
 
@@ -14,9 +15,18 @@ AGENT_ICONS = {
     "exam": "examination controller agent.jfif" if os.path.exists("examination controller agent.jfif") else "📝",
 }
 
+def img_to_html(img_path, size=85):
+    if isinstance(img_path, str) and os.path.exists(img_path):
+        ext = img_path.split(".")[-1].lower()
+        mime = "jpeg" if ext in ["jpg", "jpeg", "jfif"] else "png"
+        with open(img_path, "rb") as f:
+            b64 = base64.b64encode(f.read()).decode()
+        return f'<img src="data:image/{mime};base64,{b64}" style="width:{size}px; height:{size}px; object-fit:contain; border-radius:12px; display:block; margin:0 auto 8px auto;" />'
+    return f'<div style="font-size:48px; line-height:{size}px; height:{size}px; margin-bottom:8px;">{img_path}</div>'
+
 st.set_page_config(page_title="Bright Future International School AI", page_icon=SCHOOL_LOGO, layout="wide")
 
-# Royal Blue-White Theme & Main Screen Agent Cards CSS
+# Royal Blue-White Theme & Uniform Agent Cards CSS
 st.markdown("""
 <style>
 .stApp {
@@ -28,7 +38,7 @@ st.markdown("""
     border-radius: 15px;
     color: white;
     box-shadow: 0 4px 15px rgba(30, 58, 138, 0.18);
-    margin-bottom: 20px;
+    margin-bottom: 18px;
 }
 .school-banner h1 {
     color: #ffffff !important;
@@ -44,21 +54,26 @@ st.markdown("""
     background-color: #ffffff;
     border: 1px solid #dbeafe;
     border-top: 4px solid #2563eb;
-    border-radius: 12px;
-    padding: 12px 8px;
+    border-radius: 14px;
+    padding: 16px 10px;
     text-align: center;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-    margin-bottom: 10px;
+    box-shadow: 0 3px 10px rgba(30, 58, 138, 0.08);
+    height: 175px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
 }
 .agent-title {
     font-weight: 700;
     color: #1e3a8a;
-    font-size: 0.9rem;
-    margin-top: 6px;
+    font-size: 0.95rem;
+    margin-top: 4px;
 }
 .agent-role {
-    font-size: 0.75rem;
+    font-size: 0.78rem;
     color: #64748b;
+    margin-top: 2px;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -66,8 +81,8 @@ st.markdown("""
 # Top Header with School Logo and Royal Banner
 col_logo, col_title = st.columns([1.2, 8.8])
 with col_logo:
-    if isinstance(SCHOOL_LOGO, str) and "." in SCHOOL_LOGO:
-        st.image(SCHOOL_LOGO, width=105)
+    if isinstance(SCHOOL_LOGO, str) and os.path.exists(SCHOOL_LOGO):
+        st.image(SCHOOL_LOGO, width=100)
     else:
         st.markdown(f"# {SCHOOL_LOGO}")
 with col_title:
@@ -78,7 +93,7 @@ with col_title:
     </div>
     """, unsafe_allow_html=True)
 
-# Main Screen 5 Agent Cards
+# Main Screen 5 Uniform Agent Cards
 st.markdown("### 🤖 Our 5 Academic AI Agents")
 agent_cards = [
     ("Master Agent", "master", "Central Coordinator"),
@@ -91,13 +106,14 @@ agent_cards = [
 cols = st.columns(5)
 for idx, (title, key, desc) in enumerate(agent_cards):
     with cols[idx]:
-        st.markdown('<div class="agent-card">', unsafe_allow_html=True)
-        icon_val = AGENT_ICONS[key]
-        if isinstance(icon_val, str) and "." in icon_val:
-            st.image(icon_val, use_container_width=True)
-        else:
-            st.markdown(f"## {icon_val}")
-        st.markdown(f'<div class="agent-title">{title}</div><div class="agent-role">{desc}</div></div>', unsafe_allow_html=True)
+        icon_html = img_to_html(AGENT_ICONS[key], size=82)
+        st.markdown(f"""
+        <div class="agent-card">
+            {icon_html}
+            <div class="agent-title">{title}</div>
+            <div class="agent-role">{desc}</div>
+        </div>
+        """, unsafe_allow_html=True)
 
 st.divider()
 
